@@ -8,14 +8,14 @@ This template provides a solid foundation for building scalable, maintainable Go
 
 ## Tech Stack
 
-| Component | Technology |
-|-----------|------------|
-| **Go Version** | 1.25+ |
+| Component         | Technology                            |
+| ----------------- | ------------------------------------- |
+| **Go Version**    | 1.25+                                 |
 | **Web Framework** | [Echo](https://echo.labstack.com/) v4 |
-| **ORM** | [GORM](https://gorm.io/) |
-| **Database** | PostgreSQL |
-| **Logging** | [Zap](https://github.com/uber-go/zap) |
-| **Config** | godotenv |
+| **ORM**           | [GORM](https://gorm.io/)              |
+| **Database**      | PostgreSQL                            |
+| **Logging**       | [Zap](https://github.com/uber-go/zap) |
+| **Config**        | godotenv                              |
 
 ## Project Structure
 
@@ -26,6 +26,8 @@ go-layered-template/
 ├── internal/                      # Private application code
 │   ├── bootstrap/
 │   │   └── container.go          # Dependency injection container
+│   ├── dto/
+│   │   └── *.go                  # Data to Object
 │   ├── config/
 │   │   └── config.go             # Configuration management
 │   ├── controller/
@@ -80,13 +82,13 @@ This project follows a **layered architecture** pattern with clear separation of
 
 ### Layer Responsibilities
 
-| Layer | Directory | Responsibility |
-|-------|-----------|----------------|
-| **Controller** | `internal/controller/` | Handles HTTP requests, validates input, formats responses |
-| **Service** | `internal/service/` | Contains business logic, orchestrates operations |
-| **Repository** | `internal/repository/` | Manages data access and database operations |
-| **Infrastructure** | `internal/infrastructure/` | Database connections, external system integrations |
-| **Bootstrap** | `internal/bootstrap/` | Dependency injection and application initialization |
+| Layer              | Directory                  | Responsibility                                            |
+| ------------------ | -------------------------- | --------------------------------------------------------- |
+| **Controller**     | `internal/controller/`     | Handles HTTP requests, validates input, formats responses |
+| **Service**        | `internal/service/`        | Contains business logic, orchestrates operations          |
+| **Repository**     | `internal/repository/`     | Manages data access and database operations               |
+| **Infrastructure** | `internal/infrastructure/` | Database connections, external system integrations        |
+| **Bootstrap**      | `internal/bootstrap/`      | Dependency injection and application initialization       |
 
 ### Dependency Flow
 
@@ -97,6 +99,7 @@ Controller → Service → Repository → Infrastructure
 ```
 
 This ensures:
+
 - Business logic is independent of HTTP details
 - Data access is abstracted behind interfaces
 - Easy testing with mock implementations
@@ -113,17 +116,20 @@ This ensures:
 ### Installation
 
 1. Clone the repository:
+
 ```bash
 git clone <repository-url>
 cd go-layered-template
 ```
 
 2. Copy the environment variables template:
+
 ```bash
 cp .env.example .env
 ```
 
 3. Update `.env` with your database credentials:
+
 ```env
 # Server Configuration
 APP_PORT=8080
@@ -141,11 +147,13 @@ DB_SSLMODE=disable
 ```
 
 4. Install dependencies:
+
 ```bash
 go mod download
 ```
 
 5. Run the application:
+
 ```bash
 go run cmd/main.go
 ```
@@ -159,6 +167,7 @@ The API will be available at `http://localhost:8080`
 To add a new feature (e.g., User management), follow these steps:
 
 1. **Create the Repository** (`internal/repository/user.go`):
+
 ```go
 package repository
 
@@ -169,6 +178,7 @@ type UserRepository interface {
 ```
 
 2. **Create the Service** (`internal/service/user.go`):
+
 ```go
 package service
 
@@ -179,6 +189,7 @@ type UserService interface {
 ```
 
 3. **Create the Controller** (`internal/controller/user.go`):
+
 ```go
 package controller
 
@@ -191,26 +202,36 @@ func (c *UserController) CreateUser(ctx echo.Context) error {
 }
 ```
 
-4. **Register Routes** (`internal/route/api.go`):
-```go
-userController := controller.NewUserController(userService)
-api.POST("/users", userController.CreateUser)
-api.GET("/users/:id", userController.GetUser)
-```
+4. **Wire Dependencies** (`internal/bootstrap/container.go`):
 
-5. **Wire Dependencies** (`internal/bootstrap/container.go`):
 ```go
 // Add to Container struct
-userRepo repository.UserRepository
-userService service.UserService
-userController controller.UserController
+type Container struct {
+  // ...
+  UserController controller.UserController
+}
+
+// Register repo,service,controller
+userRepo := repository.NewUserRepository(db)
+
+userSvc := service.NewUserService(userRepo)
+
+userCtrl := controller.NewUserController(userSvc)
+```
+
+5. **Register Routes** (`internal/route/api.go`):
+
+```go
+func (r *Router) setupUserRoutes() {
+	r.app.POST("/user", r.container.UserController.CreateUser)
+}
 ```
 
 ## Available Endpoints
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/health` | Health check endpoint |
+| Method | Endpoint  | Description           |
+| ------ | --------- | --------------------- |
+| GET    | `/health` | Health check endpoint |
 
 ## Features
 
@@ -229,14 +250,10 @@ All API responses follow a consistent format:
 
 ```json
 {
-  "meta": {
-    "code": 200,
-    "status": "success",
-    "message": "Operation successful"
-  },
-  "data": {
-    // Your response data here
-  }
+  "meta": null,
+  "data": null,
+  "error": null,
+  "message": "OK"
 }
 ```
 

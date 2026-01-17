@@ -41,7 +41,8 @@ func main() {
 	}
 
 	if loadErr != nil {
-		logger.Warn("Warning: .env file not found (this is OK in Docker, env vars will be used)")
+		logger.Errorw(".env file not found")
+		panic(loadErr)
 	}
 
 	appContainer, err := bootstrap.NewContainer()
